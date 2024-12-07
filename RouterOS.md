@@ -1,4 +1,4 @@
-# 更新国内IP列表
+# Update China IP
 
 ```
 :log info "start download address-list.rsc ..."
@@ -9,7 +9,7 @@
 :log info "NoVPN address list updated!"
 ```
 
-### Cloudflare ddns
+# DDNS Cloudflare 
 [https://tccmu.com/2024/08/06/rosddns/](https://tccmu.com/2024/08/06/rosddns/)
 
 Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名托管在cloudflare平台，可以直接使用下述脚本，适用于最新版的Mikrotik Routeros 7.15，将脚本执行与PPPoE UP事件关联即可。
@@ -22,7 +22,7 @@ Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名�
 * RECORDNAME：具体动态域名。
 * WANIF：对应PPPoE拨号的接口名称。routeros中一般默认为 pppoe-out1。
 
-#### IPV4版本
+## IPV4版本
 
 具备IPv4公网地址的网友推荐此脚本。
 
@@ -66,7 +66,7 @@ Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名�
 }
 ```
 
-#### IPV6版本
+## IPV6版本
 
 没有公网IPv4地址，但是有公网IPv6地址的网友可以使用这个脚本。一般而言，国内家宽可以从ISP获取到60长度前缀，记得在IPv6 Addreess List中给WAN接口分配地址，默认 ::/64 即可，Mikrotik Routeros会结合前缀自动计算并分配地址。
 
