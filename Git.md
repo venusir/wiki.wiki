@@ -53,3 +53,13 @@ git reset 删除的是已跟踪的文件，将已commit的回退。
 git clean 删除的是未跟踪的文件
 
 ```
+
+# Encountered x file(s) that should have been pointers, but weren't
+
+[Common Git LFS errors and tricks]{https://www.yellowduck.be/posts/common-git-lfs-errors-and-tricks}
+
+```
+$ git lfs migrate import --yes --no-rewrite "container.zip"
+migrate: changes in your working copy will be overridden ...
+migrate: checkout: ..., done.       
+```
