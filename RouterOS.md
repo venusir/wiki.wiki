@@ -122,8 +122,7 @@ Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名�
 
 # 配置多域名参数（需替换实际参数）
 :global cfRecords {
-    "example.com"={"zone_id":"CF_ZONE_ID1","record_id":"DNS_RECORD_ID1"};
-    "sub.example.com"={"zone_id":"CF_ZONE_ID2","record_id":"DNS_RECORD_ID2"}
+    "example.com"={"zone_id":"CF_ZONE_ID1","record_id":"DNS_RECORD_ID1"}
 }
 
 # 从当前脚本comment提取历史地址[<sup>1</sup>](https://cloud.tencent.com/developer/ask/sof/116315764)
