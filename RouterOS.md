@@ -113,59 +113,44 @@ Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名�
 ## 多域名
 
 ```
-# 多域名动态更新配置数组[<sup>2</sup>](https://blog.csdn.net/eytha/article/details/144797222)[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)
-:local domainsConfig do={
-    { 
-        "apiToken" = "your_api_token_1";
-        "zoneId" = "zone_id_1";
-        "recordId" = "record_id_1";
-        "domain" = "site1.example.com";
-        "proxyCDN" = true
-    };
-    { 
-        "apiToken" = "your_api_token_2";
-        "zoneId" = "zone_id_2";
-        "recordId" = "record_id_2";
-        "domain" = "site2.example.com";
-        "proxyCDN" = false 
-    }
+##################################################
+# Cloudflare IPv6 DDCS 脚本注释存储版
+# 特性：利用脚本comment字段存储最新地址记录[<sup>1</sup>](https://cloud.tencent.com/developer/ask/sof/116315764)[<sup>3</sup>](https://blog.csdn.net/weixin_50999722/article/details/137455249)
+##################################################
+
+:global cfToken "your_cloudflare_api_token"
+
+# 配置多域名参数（需替换实际参数）
+:global cfRecords {
+    "example.com"={"zone_id":"CF_ZONE_ID1","record_id":"DNS_RECORD_ID1"};
+    "sub.example.com"={"zone_id":"CF_ZONE_ID2","record_id":"DNS_RECORD_ID2"}
 }
 
-# 遍历所有域名配置[<sup>3</sup>](https://github.com/ittuann/GitHub-IP-hosts)
-:foreach dom in=$domainsConfig do={
-    :local cfg $dom
-    
-    # 定义域名专属日志文件[<sup>1</sup>](https://cybozudev.kf5.com/hc/kb/article/1700283/)[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)
-    :local logFile ("cf_log_".$cfg->"domain")
-    
-    # 获取当前IPv6地址[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)[<sup>5</sup>](https://answers.microsoft.com/en-us/windows/forum/all/latest-cumulative-updates-for-windows-10-and/1a0477c0-fdd6-45cd-aa6f-25555f661090)
-    :local wanIface "pppoe-out1"
-    :local currentIP [:parse ([/ipv6 address get [find interface=$wanIface and advertise=yes] address]~".*/64")]
-    
-    # 读取历史记录[<sup>2</sup>](https://blog.csdn.net/eytha/article/details/144797222)
-    :local previousIP ""
-    :if ([/file get $logFile contents ]) do={
-        :set previousIP [/file get $logFile contents]
+# 从当前脚本comment提取历史地址[<sup>1</sup>](https://cloud.tencent.com/developer/ask/sof/116315764)
+:local scriptName [/system script get [find name~"current_script"] name]
+:local previousIPv6 [/system script get $scriptName comment]
+
+# 获取当前IPv6（WAN接口适配）
+:local currentIPv6 [/ipv6 address get [find interface=pppoe-out1 advertise=yes] address]
+:set currentIPv6 [:pick $currentIPv6 0 ([len $currentIPv6] -4)]
+
+# 地址比对流程
+:if ($currentIPv6 != $previousIPv6) do={
+    # 更新所有DNS记录
+    :foreach domain,config in=$cfRecords do={
+        /tool fetch http-method=put \
+            url="https://api.cloudflare.com/client/v4/zones/$config->\"zone_id\"/dns_records/$config->\"record_id\"" \
+            http-header-field="Authorization: Bearer $cfToken" \
+            http-data="{\"type\":\"AAAA\",\"name\":\"$domain\",\"content\":\"$currentIPv6\"}"
+        
+        :log info "CF记录[$domain]成功更新 → $currentIPv6"
     }
     
-    :if ($currentIP != $previousIP) do={
-        # 构造API请求参数[<sup>1</sup>](https://cybozudev.kf5.com/hc/kb/article/1700283/)[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)
-        /tool fetch mode=https url="https://api.cloudflare.com/client/v4/zones/$cfg->\"zoneId\"/dns_records/$cfg->\"recordId\"" \
-            http-method=put \
-            http-header=("Authorization: Bearer $cfg->\"apiToken\"","Content-Type: application/json") \
-            http-data="{\"type\":\"AAAA\",\"name\":\"$cfg->\"domain\"\",\"content\":\"$currentIP\",\"proxied\":$cfg->\"proxyCDN\"}"
-
-        # 验证更新结果[<sup>3</sup>](https://github.com/ittuann/GitHub-IP-hosts)[<sup>5</sup>](https://answers.microsoft.com/en-us/windows/forum/all/latest-cumulative-updates-for-windows-10-and/1a0477c0-fdd6-45cd-aa6f-25555f661090)
-        :if ([:find [/tool/fetch result] "success\":true"] != "nil") do={
-            /file set $logFile contents=$currentIP
-            :log info ("Updated $cfg->\"domain\" to $currentIP with CDN:" . ($cfg->"proxyCDN" ? "on" : "off"))
-        }
-    }
+    # 更新脚本comment为新地址[<sup>3</sup>](https://blog.csdn.net/weixin_50999722/article/details/137455249)
+    /system script set $scriptName comment=$currentIPv6
+} else={
+    :log info "地址未变更无需操作 | 当前IP: $currentIPv6"
 }
 
-# 统一调度器配置[<sup>2</sup>](https://blog.csdn.net/eytha/article/details/144797222)[<sup>5</sup>](https://answers.microsoft.com/en-us/windows/forum/all/latest-cumulative-updates-for-windows-10-and/1a0477c0-fdd6-45cd-aa6f-25555f661090)
-/system scheduler remove [find name="CF_Multi_Update"]
-/system scheduler add name="CF_Multi_Update" interval=15m on-event={
-    /system script run cf_multi_update
-}
+### IP历史记录存储于脚本注释
 ```
