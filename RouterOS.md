@@ -109,3 +109,63 @@ Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名�
     :log info "CF-DDNS: $WANIF is not currently running, quitting"
 }
 ```
+
+## 多域名
+
+```
+# 多域名动态更新配置数组[<sup>2</sup>](https://blog.csdn.net/eytha/article/details/144797222)[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)
+:local domainsConfig do={
+    { 
+        "apiToken" = "your_api_token_1";
+        "zoneId" = "zone_id_1";
+        "recordId" = "record_id_1";
+        "domain" = "site1.example.com";
+        "proxyCDN" = true
+    };
+    { 
+        "apiToken" = "your_api_token_2";
+        "zoneId" = "zone_id_2";
+        "recordId" = "record_id_2";
+        "domain" = "site2.example.com";
+        "proxyCDN" = false 
+    }
+}
+
+# 遍历所有域名配置[<sup>3</sup>](https://github.com/ittuann/GitHub-IP-hosts)
+:foreach dom in=$domainsConfig do={
+    :local cfg $dom
+    
+    # 定义域名专属日志文件[<sup>1</sup>](https://cybozudev.kf5.com/hc/kb/article/1700283/)[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)
+    :local logFile ("cf_log_".$cfg->"domain")
+    
+    # 获取当前IPv6地址[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)[<sup>5</sup>](https://answers.microsoft.com/en-us/windows/forum/all/latest-cumulative-updates-for-windows-10-and/1a0477c0-fdd6-45cd-aa6f-25555f661090)
+    :local wanIface "pppoe-out1"
+    :local currentIP [:parse ([/ipv6 address get [find interface=$wanIface and advertise=yes] address]~".*/64")]
+    
+    # 读取历史记录[<sup>2</sup>](https://blog.csdn.net/eytha/article/details/144797222)
+    :local previousIP ""
+    :if ([/file get $logFile contents ]) do={
+        :set previousIP [/file get $logFile contents]
+    }
+    
+    :if ($currentIP != $previousIP) do={
+        # 构造API请求参数[<sup>1</sup>](https://cybozudev.kf5.com/hc/kb/article/1700283/)[<sup>4</sup>](https://cloud.tencent.com/developer/article/2483466)
+        /tool fetch mode=https url="https://api.cloudflare.com/client/v4/zones/$cfg->\"zoneId\"/dns_records/$cfg->\"recordId\"" \
+            http-method=put \
+            http-header=("Authorization: Bearer $cfg->\"apiToken\"","Content-Type: application/json") \
+            http-data="{\"type\":\"AAAA\",\"name\":\"$cfg->\"domain\"\",\"content\":\"$currentIP\",\"proxied\":$cfg->\"proxyCDN\"}"
+
+        # 验证更新结果[<sup>3</sup>](https://github.com/ittuann/GitHub-IP-hosts)[<sup>5</sup>](https://answers.microsoft.com/en-us/windows/forum/all/latest-cumulative-updates-for-windows-10-and/1a0477c0-fdd6-45cd-aa6f-25555f661090)
+        :if ([:find [/tool/fetch result] "success\":true"] != "nil") do={
+            /file set $logFile contents=$currentIP
+            :log info ("Updated $cfg->\"domain\" to $currentIP with CDN:" . ($cfg->"proxyCDN" ? "on" : "off"))
+        }
+    }
+}
+
+# 统一调度器配置[<sup>2</sup>](https://blog.csdn.net/eytha/article/details/144797222)[<sup>5</sup>](https://answers.microsoft.com/en-us/windows/forum/all/latest-cumulative-updates-for-windows-10-and/1a0477c0-fdd6-45cd-aa6f-25555f661090)
+/system scheduler remove [find name="CF_Multi_Update"]
+/system scheduler add name="CF_Multi_Update" interval=15m on-event={
+    /system script run cf_multi_update
+}
+```
