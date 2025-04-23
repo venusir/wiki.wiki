@@ -205,5 +205,5 @@
 在上面的配置中,我选用:
 
 * deepseek-ai/DeepSeek-V2.5 模型作为聊天模型,如果大家有需要,也可以到平台上查看,添加自己喜欢的聊天模型即可.目前我就添加了两个
-* deepseek-ai/DeepSeek-Coder-V2-Instruct 模型作为代码不全模型,这个模型的选取大家需要注意,需要选择那些支持FIM的模型.在硅基流动平台上,可以在这个链接进行查看:https://cloud.siliconflow.cn/models?tags=FIM, 目前就三个,我添加了其中两个,大家有需要也可以将qwen-coder自行加进来
+* deepseek-ai/DeepSeek-Coder-V2-Instruct 模型作为代码补全模型,这个模型的选取大家需要注意,需要选择那些支持FIM的模型.在硅基流动平台上,可以在这个链接进行查看:https://cloud.siliconflow.cn/models?tags=FIM, 目前就三个,我添加了其中两个,大家有需要也可以将qwen-coder自行加进来
 * BAAI/bge-m3 模型作为embedding模型,有了embedding模型,就可以想cursor那样,让代码模型检索我们项目中的代码,并给出意见.
