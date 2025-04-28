@@ -113,43 +113,81 @@ Miktotik Routeros利用脚本能够方便实现DDNS功能。如果你的域名�
 ## 多域名
 
 ```
-##################################################
-# Cloudflare IPv6 DDCS 脚本注释存储版
-# 特性：利用脚本comment字段存储最新地址记录[<sup>1</sup>](https://cloud.tencent.com/developer/ask/sof/116315764)[<sup>3</sup>](https://blog.csdn.net/weixin_50999722/article/details/137455249)
-##################################################
-
+# 全局参数配置（根据实际情况修改）
 :global cfToken "your_cloudflare_api_token"
-
-# 配置多域名参数（需替换实际参数）
-:global cfRecords {
-    "example.com"={"zone_id":"CF_ZONE_ID1","record_id":"DNS_RECORD_ID1"}
+:global zoneID "your_zone_id"
+:global domainList {
+    "example.com";
+    "sub.example.com";
+    "*.sub.example.com"
 }
 
-# 从当前脚本comment提取历史地址[<sup>1</sup>](https://cloud.tencent.com/developer/ask/sof/116315764)
-:local scriptName [/system script get [find name~"current_script"] name]
-:local previousIPv6 [/system script get $scriptName comment]
+# 持久化存储变量
+:global previousIP [:tonum ""]
+:local currentIP [/ipv6 address get [find interface=pppoe-out1] address]
 
-# 获取当前IPv6（WAN接口适配）
-:local currentIPv6 [/ipv6 address get [find interface=pppoe-out1 advertise=yes] address]
-:set currentIPv6 [:pick $currentIPv6 0 ([len $currentIPv6] -4)]
+# 移除CIDR后缀
+:set currentIP [:pick $currentIP 0 [:find $currentIP "/"]]
 
-# 地址比对流程
-:if ($currentIPv6 != $previousIPv6) do={
-    # 更新所有DNS记录
-    :foreach domain,config in=$cfRecords do={
-        /tool fetch http-method=put \
-            url="https://api.cloudflare.com/client/v4/zones/$config->\"zone_id\"/dns_records/$config->\"record_id\"" \
-            http-header-field="Authorization: Bearer $cfToken" \
-            http-data="{\"type\":\"AAAA\",\"name\":\"$domain\",\"content\":\"$currentIPv6\"}"
-        
-        :log info "CF记录[$domain]成功更新 → $currentIPv6"
+:log info "========== DDNS更新流程开始 =========="
+:log info "当前检测接口：pppoe-out1"
+:log info "获取动态IPv6地址：$currentIP"
+
+# IP变更检测机制
+:if ([:len $currentIP] < 5) do={
+    :log error "无效IP地址，终止脚本"
+    :error
+}
+
+:if ([:typeof $previousIP] = "num") do={
+    :if ($currentIP == [:tostr $previousIP]) do={
+        :log notice "IP未变化 ($currentIP)，无需更新"
+        :error
     }
-    
-    # 更新脚本comment为新地址[<sup>3</sup>](https://blog.csdn.net/weixin_50999722/article/details/137455249)
-    /system script set $scriptName comment=$currentIPv6
-} else={
-    :log info "地址未变更无需操作 | 当前IP: $currentIPv6"
 }
 
-### IP历史记录存储于脚本注释
+:log warning "检测到IP变更：[$previousIP] → [$currentIP]"
+
+# 批量更新域名记录
+:foreach domain in=$domainList do={
+    :log info "-------- 正在处理域名：$domain --------"
+
+    # 获取DNS记录ID
+    /tool fetch url="https://api.cloudflare.com/client/v4/zones/$zoneID/dns_records?type=AAAA&name=$domain" \
+    http-header="Authorization: Bearer $cfToken" \
+    http-header-field="Content-Type:application/json" \
+    output=user
+
+    :delay 1s
+    :local response [/file get [/file find name=dns_records] contents]
+    
+    :if ([:find $response "\"success\":true"] = nil) do={
+        :log error "$domain 记录查询失败：$response"
+        :continue
+    }
+
+    :local recordID [:pick $response ([:find $response "\"id\":\""]+5) ([:find $response "\",\"type\":\"AAAA\""]-1)]
+    
+    :if ([:len $recordID] != 32) do={
+        :log error "$domain 获取RecordID失败，跳过更新"
+        :continue
+    }
+
+    # 执行DNS更新
+    :log info "发送更新请求：$domain ($recordID)"
+    /tool fetch url="https://api.cloudflare.com/client/v4/zones/$zoneID/dns_records/$recordID" \
+    http-method=put \
+    http-header="Authorization: Bearer $cfToken" \
+    http-header-field="Content-Type:application/json" \
+    http-data="{\"content\":\"$currentIP\"}" \
+    output=user
+
+    :delay 1s
+    :log notice "$domain 更新请求完成，结果：$[/file get [/file find name=$recordID] contents]"
+}
+
+# 更新持久化变量
+:set $previousIP [:tonum $currentIP]
+:log info "========== 更新流程完成 =========="
+
 ```
