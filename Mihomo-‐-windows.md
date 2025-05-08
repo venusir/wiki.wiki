@@ -2,7 +2,7 @@
 
 > 下载文件解压得到exe文件,创建核心目录并放入exe文件
 
-> 需注意是否需要手动创建web控制面板的目录
+> 需注意是否需要手动创建web控制面板的目录（D:\mihomo\ui）
 
 ```
 https://github.com/MetaCubeX/mihomo/releases/download/v1.19.5/mihomo-windows-amd64-v1.19.5.zip
