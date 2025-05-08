@@ -16,6 +16,7 @@ mihomo.Run "mihomo-windows-amd64.exe -d .", 0
 # 4. 运行核心
 
 > 运行 mihomo.vbs 文件
+
 > 访问 http://127.0.0.1:9090/ui 进入控制面板
 
 # 5. 开机启动
