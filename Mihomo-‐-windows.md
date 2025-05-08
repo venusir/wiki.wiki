@@ -1,5 +1,11 @@
 ### 1. 下载 mihomo 核心文件并解压
 
+> 下载文件解压得到exe文件
+
+```
+https://github.com/MetaCubeX/mihomo/releases/download/v1.19.5/mihomo-windows-amd64-v1.19.5.zip
+```
+
 ### 2. 裸核运行脚本
 
 > 在核心同级目录下创建 mihomo.vbs 文件
