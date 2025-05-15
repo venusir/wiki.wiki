@@ -34,3 +34,7 @@ mihomo.Run "mihomo-windows-amd64.exe -d .", 0
 ```
 C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup
 ```
+
+### 6.设置以管理员身份运行
+
+> 右键点击mihomo-windows-amd64.exe文件，选择属性->兼容性->勾选"以管理员身份运行此程序"
