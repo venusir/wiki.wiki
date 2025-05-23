@@ -193,6 +193,16 @@ sudo apt-get install aria2 -y
 
 ---
 
+### 自动更新tracker
+> 在 Aria2 配置文件 (aria2.conf) 所在目录执行以下命令即可获取最新 tracker 列表并自动添加到配置文件中
+> 更新tracker后需重启aria2服务
+
+```
+bash <(curl -fsSL git.io/tracker.sh)
+```
+
+---
+
 ### **总结**
 - **核心步骤**：安装 aria2 → 配置 RPC → 部署 AriaNg → 连接验证。  
 - **推荐使用场景**：服务器托管（需结合 Nginx）或本地桌面环境。  
