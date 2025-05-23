@@ -36,7 +36,7 @@ sudo apt-get install aria2 -y
   # 断点续传与日志设置
   input-file=/etc/aria2/aria2.session
   save-session=/etc/aria2/aria2.session
-  log=/etc/aria2/aria2.log
+  log=/var/log/aria2/aria2.log
   ```  
   > *注：配置示例整合了参考资料[1][2][3]的逻辑，具体参数需根据需求调整。*
 
